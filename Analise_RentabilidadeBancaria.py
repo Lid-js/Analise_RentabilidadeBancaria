@@ -10,12 +10,13 @@ Roda as etapas em sequência:
     04_artigo3_gmm.py           -> Artigo 3: robustez por GMM sistêmico
     05_artigo3_markov.py        -> Artigo 3: cadeia de Markov
 
-Amostras: "bancos" (B1, B2 e B4; principal) e "todas" (com cooperativas e não
-bancárias; robustez). Por padrão roda as duas. Saídas em resultados/, com o
-sufixo da amostra no nome do arquivo. Exemplos:
-    python Analise_RentabilidadeBancaria.py                   (tudo, nas duas amostras)
+Amostra da tese: "bancos" (B1, B2 e B4), o padrão. Opcionalmente, "todas"
+roda com todas as instituições da base (com cooperativas e não bancárias),
+apenas para consulta; não entra na tese. Saídas em resultados/, com o sufixo
+da amostra no nome do arquivo. Exemplos:
+    python Analise_RentabilidadeBancaria.py                   (tudo, amostra de bancos)
     python Analise_RentabilidadeBancaria.py 01 03             (só as etapas 01 e 03)
-    python Analise_RentabilidadeBancaria.py --amostra bancos  (só a amostra principal)
+    python Analise_RentabilidadeBancaria.py --amostra todas   (base completa, opcional)
 """
 
 import argparse
@@ -37,8 +38,8 @@ ETAPAS = [
 def main():
     parser = argparse.ArgumentParser(description="Análises da tese de rentabilidade bancária")
     parser.add_argument("etapas", nargs="*", help="prefixos das etapas (ex.: 01 03); vazio = todas")
-    parser.add_argument("--amostra", choices=["bancos", "todas", "ambas"], default="ambas",
-                        help="recorte da amostra (padrão: ambas)")
+    parser.add_argument("--amostra", choices=["bancos", "todas", "ambas"], default="bancos",
+                        help="recorte da amostra (padrão: bancos)")
     args = parser.parse_args()
 
     amostras = ["bancos", "todas"] if args.amostra == "ambas" else [args.amostra]

@@ -15,7 +15,7 @@ from config import BASE_FINAL, RESULTADOS_DIR
 # Recorte da amostra:
 #   "bancos" = só bancos (Tcb B1, B2 e B4), sem cooperativas e não bancárias
 #              (amostra principal da tese)
-#   "todas"  = todas as instituições da base (robustez)
+#   "todas"  = todas as instituições da base (opcional, só para consulta)
 AMOSTRA = os.environ.get("AMOSTRA", "bancos")
 TCB_BANCOS = ["B1", "B2", "B4"]
 

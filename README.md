@@ -24,17 +24,18 @@ segue a tese (o Artigo 1 é o pipeline do ETL).
 
 ```
 pip install -r requirements.txt
-python Analise_RentabilidadeBancaria.py                   # tudo, nas duas amostras
+python Analise_RentabilidadeBancaria.py                   # tudo, amostra de bancos
 python Analise_RentabilidadeBancaria.py 01 03             # só as etapas 01 e 03
-python Analise_RentabilidadeBancaria.py --amostra bancos  # só a amostra principal
+python Analise_RentabilidadeBancaria.py --amostra todas   # base completa (opcional)
 ```
 
 ## Amostras
 
-- `bancos` (principal): só bancos, Tcb B1, B2 e B4. Cooperativas não
+- `bancos` (amostra da tese, padrão): só bancos, Tcb B1, B2 e B4. Cooperativas não
   maximizam lucro para acionista, têm regulação própria e são 71% das
   observações; não bancárias (N1, N2, N4) não fazem intermediação bancária.
-- `todas` (robustez): todas as instituições da base.
+- `todas` (opcional): todas as instituições da base, só para consulta.
+  Não entra na tese. Rode com `--amostra todas` ou `--amostra ambas`.
 
 Os arquivos em `resultados/` levam o sufixo da amostra. Cada etapa também roda
 sozinha (`python 01_artigo2_determinantes.py`, amostra principal). As etapas
