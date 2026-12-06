@@ -9,7 +9,8 @@ Entre os controles entram TJur, PIB e PCap. A variante
 para a interação tripla ser lida sem viés.
 
 Estimador principal: efeitos fixos com erros agrupados por instituição e por
-trimestre. O PCap isolado é absorvido pelo efeito fixo; PCap*ROE_lag fica.
+trimestre. O PCap isolado é absorvido pelo efeito fixo (quase nenhum banco muda
+de controle), então sai do EF; PCap*ROE_lag e as demais interações ficam.
 Também roda MQO agrupado, efeitos aleatórios, Hausman e a robustez de
 Goddard et al. (2011) (só ROE_lag; ROE_lag + PCap*ROE_lag).
 """
@@ -60,9 +61,14 @@ dp = painel(dados)
 yp = dp["ROE"]
 tabelas = []
 
+def sem_pcap(regs):
+    return [r for r in regs if r != "PCap"]
+
+
 for nome, regs in MODELOS.items():
     Xp = sm.add_constant(dp[regs])
-    fe = PanelOLS(yp, Xp, entity_effects=True, drop_absorbed=True).fit(**COV_PAINEL)
+    Xp_fe = sm.add_constant(dp[sem_pcap(regs)])
+    fe = PanelOLS(yp, Xp_fe, entity_effects=True, drop_absorbed=True).fit(**COV_PAINEL)
     log(f"\n===== Modelo {nome} - efeitos fixos, erros agrupados por instituição e trimestre "
         f"=====\n", fe.summary)
     tabelas.append(pd.DataFrame({f"EF_{nome}_coef": fe.params, f"EF_{nome}_ep": fe.std_errors,
@@ -74,14 +80,16 @@ for nome, regs in MODELOS.items():
         log(f"\n----- Modelo {nome} - MQO agrupado, erros agrupados -----\n", ols.summary())
         re = RandomEffects(yp, Xp).fit(**COV_PAINEL)
         log(f"\n----- Modelo {nome} - efeitos aleatórios -----\n", re.summary)
-        stat, gl, p = hausman(PanelOLS(yp, Xp, entity_effects=True, drop_absorbed=True).fit(),
+        stat, gl, p = hausman(PanelOLS(yp, Xp_fe, entity_effects=True, drop_absorbed=True).fit(),
                               RandomEffects(yp, Xp).fit())
         log(f"Hausman modelo {nome}: chi2({gl}) = {stat:.2f} | p = {p:.4f}")
         tabelas.append(pd.DataFrame({f"MQO_{nome}_coef": ols.params, f"MQO_{nome}_ep": ols.bse,
                                      f"MQO_{nome}_p": ols.pvalues}))
+        tabelas.append(pd.DataFrame({f"EA_{nome}_coef": re.params, f"EA_{nome}_ep": re.std_errors,
+                                     f"EA_{nome}_p": re.pvalues}))
 
 # Persistência implícita (lambda) por grupo, modelo 1 com efeitos fixos
-fe1 = PanelOLS(yp, sm.add_constant(dp[MODELOS["1"]]), entity_effects=True,
+fe1 = PanelOLS(yp, sm.add_constant(dp[sem_pcap(MODELOS["1"])]), entity_effects=True,
                drop_absorbed=True).fit(**COV_PAINEL)
 lam_priv = fe1.params["ROE_lag"]
 lam_pub = lam_priv + fe1.params["PCap*ROE_lag"]
