@@ -80,8 +80,13 @@ dp = painel(dados)
 yp = dp["ROE"]
 Xp = sm.add_constant(dp[REGRESSORES])
 
-fe = PanelOLS(yp, Xp, entity_effects=True, drop_absorbed=True).fit(**COV_PAINEL)
-log("\nEfeitos fixos - erros agrupados por instituição e trimestre (modelo principal)\n",
+# PCap quase não varia dentro do banco (poucas trocas de controle), então o
+# efeito fixo o absorve: o EF é estimado sem PCap. O efeito de nível da
+# propriedade (H3) é lido no MQO, no EA, no between e no GMM; as interações
+# com PCap seguem identificadas no EF.
+Xp_fe = sm.add_constant(dp[[r for r in REGRESSORES if r != "PCap"]])
+fe = PanelOLS(yp, Xp_fe, entity_effects=True, drop_absorbed=True).fit(**COV_PAINEL)
+log("\nEfeitos fixos (sem PCap) - erros agrupados por instituição e trimestre\n",
     fe.summary)
 
 re = RandomEffects(yp, Xp).fit(**COV_PAINEL)
@@ -94,7 +99,7 @@ be = BetweenOLS(yp, Xp).fit(cov_type="robust")
 log("\nEstimador between - médias por instituição, erros robustos\n", be.summary)
 
 # Hausman com as matrizes convencionais (sem correção robusta)
-fe_h = PanelOLS(yp, Xp, entity_effects=True, drop_absorbed=True).fit()
+fe_h = PanelOLS(yp, Xp_fe, entity_effects=True, drop_absorbed=True).fit()
 re_h = RandomEffects(yp, Xp).fit()
 stat, gl, p = hausman(fe_h, re_h)
 log(f"\nHausman (H0: efeitos aleatórios consistentes): chi2({gl}) = {stat:.2f} | p = {p:.4f}")
