@@ -1,19 +1,20 @@
-"""Robustez por segmento prudencial (Sr, Res. CMN 4.553/2017).
+"""Robustez por segmento prudencial (S1 a S5, Res. CMN 4.553/2017).
 
-O segmento (S1 a S5) só existe no cadastro do IF.data a partir de 2017. Cada
-banco recebe o segmento mais frequente que teve de 2017 em diante, mantido
-fixo em todo o período; bancos que saíram antes de 2017 ficam "Sem
-segmento". Na amostra de bancos (B1, B2 e B4) não há nenhum S5, que reúne
-instituições não bancárias de pequeno porte, de modo que a amostra "sem S5"
-coincide com a principal.
+O segmento (Sr) só existe no cadastro do IF.data a partir de 2017. Para usar
+o período inteiro, o segmento é estimado em cada trimestre pelos limites da
+própria resolução, aplicados à razão entre o ativo total do banco e o PIB
+nominal dos últimos quatro trimestres: S1 >= 10%, S2 de 1% a 10%, S3 de 0,1%
+a 1% e S4 abaixo de 0,1%. De 2017 em diante, a regra é comparada com o Sr
+oficial (a norma usa a exposição total e a atividade internacional, não só o
+ativo). S1 e S2 são reunidos porque têm poucos bancos. Não há S5 entre os
+bancos (B1, B2 e B4), de modo que a amostra "sem S5" coincide com a
+principal.
 
 Para cada grupo, reestima por efeitos fixos (erros agrupados por banco e por
-trimestre) o modelo do Artigo 2 e os Modelos 1 e 2 do Artigo 3, com as mesmas
-variáveis winsorizadas da amostra completa. S1 e S2 são reunidos porque têm
-poucos bancos (15 no total). Também reestima a amostra completa só de 2017
-em diante, com o segmento do próprio trimestre, e cada segmento nesse mesmo
-período (amostras pequenas, estimativas instáveis).
+trimestre) o modelo do Artigo 2 e os Modelos 1 e 2 do Artigo 3. Também
+reestima a amostra completa só de 2017 em diante.
 """
+import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 from linearmodels.panel import PanelOLS
@@ -26,11 +27,6 @@ def log(*x):
     t = " ".join(str(i) for i in x)
     print(t)
     saida.append(t)
-
-
-def segmento_fixo(d):
-    s = d.loc[d["Sr"].notna()].groupby(ENTIDADE)["Sr"].agg(lambda x: x.mode().iloc[0])
-    return d[ENTIDADE].map(s).fillna("Sem segmento")
 
 
 def grupo(seg):
@@ -59,7 +55,13 @@ ESPEC = {
 
 linhas = []
 for nome, (obrig, regs, chave) in ESPEC.items():
-    d = winsorizar(carregar(obrig))
+    d = carregar(obrig + ["PIB_Trim_R$_mi"])
+    # Classificação com o ativo sem winsorização; depois winsoriza e monta as interações
+    pib12 = d.groupby("AnoMes")["PIB_Trim_R$_mi"].first().sort_index().rolling(4).sum() * 1e6
+    razao = np.exp(d["Tam"]) / d["AnoMes"].map(pib12)
+    d["Grupo"] = pd.cut(razao, [0, 0.001, 0.01, np.inf], labels=["S4", "S3", "S1-S2"],
+                        right=False).astype(str)
+    d = winsorizar(d)
     for a, b in [("PCap", "TJur"), ("PCap", "PIB")]:
         d[f"{a}*{b}"] = d[a] * d[b]
     if "ROE_lag" in d:
@@ -67,18 +69,18 @@ for nome, (obrig, regs, chave) in ESPEC.items():
         for m in MACRO:
             d[f"{m}*ROE_lag"] = d[m] * d["ROE_lag"]
             d[f"{m}*PCap*ROE_lag"] = d[m] * d["PCap"] * d["ROE_lag"]
-    d["Grupo"] = segmento_fixo(d).map(grupo)
     if nome == "A2":
-        log(f"Amostra: {AMOSTRA} | segmento fixo por banco (moda de 2017 em diante)\n",
+        log(f"Amostra: {AMOSTRA} | segmento estimado por trimestre (ativo / PIB de 12 meses)\n",
             d.groupby("Grupo").agg(obs=("ROE", "size"), bancos=(ENTIDADE, "nunique"),
                                    publicos=("PCap", lambda x: d.loc[x.index]
                                              .loc[x == 1, ENTIDADE].nunique())))
         log(f"Observações em S5: {(d['Sr'] == 'S5').sum()}")
+        v = d[(d["AnoMes"] >= 201703) & d["Sr"].notna()]
+        acerto = (v["Sr"].map(grupo) == v["Grupo"]).mean()
+        log(f"Concordância com o Sr oficial (2017+, S1-S2/S3/S4): {acerto:.1%}\n",
+            pd.crosstab(v["Sr"], v["Grupo"]))
     recortes = [("Total", d), ("2017+ (Sr do trimestre)", d[d["AnoMes"] >= 201703])]
-    recortes += [(g, d[d["Grupo"] == g]) for g in ["S1-S2", "S3", "S4", "Sem segmento"]]
-    d17 = d[d["AnoMes"] >= 201703].copy()
-    d17["G17"] = d17["Sr"].map(grupo)
-    recortes += [(f"2017+ {g}", d17[d17["G17"] == g]) for g in ["S1-S2", "S3", "S4"]]
+    recortes += [(g, d[d["Grupo"] == g]) for g in ["S1-S2", "S3", "S4"]]
     for rot, dd in recortes:
         r = ef(dd, "ROE", regs)
         lin = {"Especificacao": nome, "Recorte": rot, "obs": int(r.nobs),
@@ -97,6 +99,6 @@ for nome, (obrig, regs, chave) in ESPEC.items():
 
 pd.DataFrame(linhas).round(4).to_csv(f"{RESULTADOS_DIR}/segmentos_{AMOSTRA}.csv",
                                      sep=";", decimal=",", index=False)
-log("Grupos com poucos bancos (S1-S2) têm erros agrupados pouco confiáveis; "
-    "a leitura deve se apoiar no sinal e na magnitude.")
+log("Grupos com poucos bancos (S1-S2) têm erros agrupados menos confiáveis.")
 salvar_texto(f"segmentos_{AMOSTRA}.txt", "\n".join(saida))
+
