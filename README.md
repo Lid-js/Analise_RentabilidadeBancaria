@@ -13,7 +13,9 @@ Visual Studio (`Analise_RentabilidadeBancaria.slnx`).
 | `02_artigo2_gmm.py` | Artigo 2 | robustez por GMM sistêmico (pedido nos pareceres) |
 | `03_artigo3_persistencia.py` | Artigo 3 | modelos 1, 2 e 2b, robustez sem controles, Hausman |
 | `04_artigo3_gmm.py` | Artigo 3 | robustez por GMM sistêmico |
-| `05_artigo3_markov.py` | Artigo 3 | cadeia de Markov |
+| `05_artigo3_markov.py` | Artigo 3 | cadeia de Markov, transições por célula e robustez com tercis e quintis |
+| `06_diagnosticos.py` | Artigos 2 e 3 | frequências das dummies, correlações com significância, Mundlak e RESET |
+| `07_segmentos.py` | Artigos 2 e 3 | robustez por segmento prudencial (S1 a S5) e só de 2017 em diante |
 
 Apoio: `config.py` (caminhos), `comum.py` (leitura, amostra, winsorização,
 erros-padrão, Hausman), `gmm_patch.py` (correção do pydynpd para numpy 2).

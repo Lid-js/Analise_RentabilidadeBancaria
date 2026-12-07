@@ -10,6 +10,7 @@ Roda as etapas em sequência:
     04_artigo3_gmm.py           -> Artigo 3: robustez por GMM sistêmico
     05_artigo3_markov.py        -> Artigo 3: cadeia de Markov
     06_diagnosticos.py          -> Artigos 2 e 3: frequências, correlações, Mundlak e RESET
+    07_segmentos.py             -> Artigos 2 e 3: robustez por segmento prudencial (S1 a S5)
 
 Amostras: "bancos" (B1, B2 e B4; amostra da tese) e "todas" (todas as
 instituições da base, com cooperativas e não bancárias; só para consulta).
@@ -34,6 +35,7 @@ ETAPAS = [
     "04_artigo3_gmm.py",
     "05_artigo3_markov.py",
     "06_diagnosticos.py",
+    "07_segmentos.py",
 ]
 
 

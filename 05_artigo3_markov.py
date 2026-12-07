@@ -83,6 +83,18 @@ for grupo, nome in GRUPOS:
     log(f"Tempo esperado no estado (trimestres) - {nome}\n",
         pd.Series(1 / (1 - np.diag(mg.values)), index=ESTADOS).round(2))
 
+# 3b. Número de transições por célula (base das probabilidades acima)
+log("\nNúmero de transições por célula (linha = estado em t, coluna = t+1)")
+contagens = {}
+for grupo, nome in GRUPOS:
+    t = trans[trans.PCap == grupo]
+    cont = (pd.crosstab(t["estado"], t["estado_t1"])
+            .reindex(index=ESTADOS, columns=ESTADOS, fill_value=0))
+    contagens[nome] = cont
+    log(f"\n{nome}\n", cont, f"\nmenor célula: {int(cont.values.min())}")
+pd.concat(contagens, names=["Grupo", "estado"]).to_csv(
+    f"{RESULTADOS_DIR}/artigo3_markov_contagens_{AMOSTRA}.csv", sep=";")
+
 # 4. Qui-quadrado por estado de origem (H0: mesma distribuição de destino)
 log("\nQui-quadrado públicas x privadas, por estado de origem")
 for e in ESTADOS:
@@ -121,5 +133,41 @@ for ax, (nome, mg) in zip(axes, matrizes.items()):
 plt.tight_layout()
 plt.savefig(f"{RESULTADOS_DIR}/artigo3_markov_heatmap_{AMOSTRA}.png", dpi=150, bbox_inches="tight")
 plt.close()
+
+# 7. Robustez ao número de estados: tercis (k = 3) e quintis (k = 5).
+# Os estados extremos são sempre o primeiro (Baixo) e o último (Alto).
+log("\nRobustez ao número de estados (k)")
+linhas_k = []
+for k in (3, 4, 5):
+    rot = list(range(k))
+    d = dados.copy()
+    d["e"] = d.groupby("AnoMes")["ROE"].transform(
+        lambda x: pd.qcut(x, k, labels=rot) if x.notna().sum() >= k else np.nan)
+    d["e1"] = d.groupby(ENTIDADE)["e"].shift(-1)
+    tk = d[consecutivo].dropna(subset=["e", "e1"])
+    for grupo, nome in GRUPOS:
+        t = tk[tk.PCap == grupo]
+        cont = pd.crosstab(t["e"], t["e1"]).reindex(index=rot, columns=rot, fill_value=0)
+        P = cont.div(cont.sum(axis=1), axis=0)
+        A = np.vstack([P.values.T - np.eye(k), np.ones(k)])
+        b = np.zeros(k + 1); b[-1] = 1
+        pi = np.linalg.lstsq(A, b, rcond=None)[0]
+        linhas_k.append({"k": k, "grupo": nome, "transicoes": len(t),
+                         "menor_celula": int(cont.values.min()),
+                         "perm_baixo": P.values[0, 0], "perm_alto": P.values[-1, -1],
+                         "pi_baixo": pi[0], "pi_alto": pi[-1],
+                         "pi_metade_superior": pi[k - k // 2:].sum()})
+    for e in rot:
+        tab = pd.DataFrame({nome: tk[(tk.PCap == grupo) & (tk.e == e)]["e1"]
+                            .value_counts().reindex(rot, fill_value=0)
+                            for grupo, nome in GRUPOS}).T
+        c, pv, gl, _ = chi2_contingency(tab)
+        log(f"  k = {k} | estado {e + 1} de {k}: chi2 = {c:7.2f} | gl = {gl} | p = {pv:.4f}")
+rk = pd.DataFrame(linhas_k)
+rk.round(4).to_csv(f"{RESULTADOS_DIR}/artigo3_markov_robustez_k_{AMOSTRA}.csv",
+                   sep=";", decimal=",", index=False)
+log("\n", rk.round(4).to_string(index=False))
+log("(pi_metade_superior: k = 3 soma só o tercil alto; k = 4, os dois quartis "
+    "superiores; k = 5, os dois quintis superiores)")
 
 salvar_texto(f"artigo3_markov_{AMOSTRA}.txt", "\n".join(saida))
