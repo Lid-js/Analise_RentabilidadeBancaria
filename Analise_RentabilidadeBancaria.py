@@ -12,6 +12,7 @@ Roda as etapas em sequência:
     06_diagnosticos.py          -> Artigos 2 e 3: frequências, correlações, Mundlak e RESET
     07_segmentos.py             -> Artigos 2 e 3: robustez por segmento prudencial (S1 a S5)
     08_robustez_inflacao.py     -> Artigos 2 e 3: robustez com o IPCA de 12 meses como controle
+    09_robustez_roa.py          -> Artigo 3: robustez com o ROA como métrica de persistência
 
 Amostras: "bancos" (B1, B2 e B4; amostra da tese) e "todas" (todas as
 instituições da base, com cooperativas e não bancárias; só para consulta).
@@ -38,6 +39,7 @@ ETAPAS = [
     "06_diagnosticos.py",
     "07_segmentos.py",
     "08_robustez_inflacao.py",
+    "09_robustez_roa.py",
 ]
 
 

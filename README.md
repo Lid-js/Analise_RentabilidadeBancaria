@@ -17,6 +17,7 @@ Visual Studio (`Analise_RentabilidadeBancaria.slnx`).
 | `06_diagnosticos.py` | Artigos 2 e 3 | frequências das dummies, correlações com significância, Mundlak e RESET |
 | `07_segmentos.py` | Artigos 2 e 3 | robustez por segmento prudencial (S1 a S5), estimado pelos limites da Res. 4.553 |
 | `08_robustez_inflacao.py` | Artigos 2 e 3 | robustez com o IPCA de 12 meses como controle adicional e VIFs |
+| `09_robustez_roa.py` | Artigo 3 | robustez com o ROA (lucro anualizado / ativo do trimestre anterior) como métrica de persistência |
 
 Apoio: `config.py` (caminhos), `comum.py` (leitura, amostra, winsorização,
 erros-padrão, Hausman), `gmm_patch.py` (correção do pydynpd para numpy 2).
