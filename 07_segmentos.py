@@ -11,7 +11,8 @@ Para cada grupo, reestima por efeitos fixos (erros agrupados por banco e por
 trimestre) o modelo do Artigo 2 e os Modelos 1 e 2 do Artigo 3, com as mesmas
 variáveis winsorizadas da amostra completa. S1 e S2 são reunidos porque têm
 poucos bancos (15 no total). Também reestima a amostra completa só de 2017
-em diante, com o segmento do próprio trimestre.
+em diante, com o segmento do próprio trimestre, e cada segmento nesse mesmo
+período (amostras pequenas, estimativas instáveis).
 """
 import pandas as pd
 import statsmodels.api as sm
@@ -75,6 +76,9 @@ for nome, (obrig, regs, chave) in ESPEC.items():
         log(f"Observações em S5: {(d['Sr'] == 'S5').sum()}")
     recortes = [("Total", d), ("2017+ (Sr do trimestre)", d[d["AnoMes"] >= 201703])]
     recortes += [(g, d[d["Grupo"] == g]) for g in ["S1-S2", "S3", "S4", "Sem segmento"]]
+    d17 = d[d["AnoMes"] >= 201703].copy()
+    d17["G17"] = d17["Sr"].map(grupo)
+    recortes += [(f"2017+ {g}", d17[d17["G17"] == g]) for g in ["S1-S2", "S3", "S4"]]
     for rot, dd in recortes:
         r = ef(dd, "ROE", regs)
         lin = {"Especificacao": nome, "Recorte": rot, "obs": int(r.nobs),
